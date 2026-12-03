@@ -1,40 +1,51 @@
 # Architecture — SitePulse
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹25,500 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Decision records are in `adr/`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹25,500 envelope realistic. The list originally suggests: `Node.js, Next.js, Cron, Uptime Checker, Telegram`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → monitor, check, incident → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with a bounded scheduled HTTP worker.** Modules: agency identity/URL authorization → five-minute monitor scheduler → SSRF-safe status/latency checks → health/consecutive-failure evaluation → Telegram alert → operator incident draft/publish → public status page → audit. Every mutation passes server-side validation and agency-scope authorization. No global probes, Lighthouse lab, authenticated checks or 24/7 response module exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: authorized public URL → scheduled bounded check → immutable status/latency → health transition → two-failure Telegram alert → operator-confirmed incident text → public status. Checks/alerts are queued/idempotent; incident publishing is synchronous and versioned. Provider failure leaves retryable state and never false success or auto-published incidents.
 
-## Conceptual data model
-- `Monitor(url,interval,enabled)`
-- `Check(monitorId,statusCode,latencyMs,at)`
-- `Incident(monitorId,openedAt,closedAt,status)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Monitor(id,businessId,url,label,status,authorization,expectedRule,version)` — Operator read/write/authorize/disable; Worker read active; Public read approved label/status only.
+- `Check(id,monitorId,scheduleVersion,statusCode,latencyMs,result,sanitizedError,healthState,checkedAt)` — Operator read; Worker create; Public read only approved aggregate/status. Unique monitor + schedule version.
+- `Alert(id,monitorId,healthEpisode,ruleVersion,idempotencyKey,providerReference,status,sanitizedError,nextAttemptAt)` — Operator read/retry; Worker create/update. Unique idempotency key.
+- `Incident(id,businessId,title,status,currentVersion,createdBy,publishedAt,resolvedAt)` — Operator read/write/publish/resolve; Public read published only; Worker read.
+- `IncidentUpdate(id,incidentId,version,publicText,affectedMonitors,createdBy,createdAt)` — Operator read/create; Public read published versions; Worker read.
+- `ProviderEvent(id,businessId,providerEventId,payloadHash,processedAt)` — Worker create; unique provider event ID.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append. Redact target/Telegram secrets.
+
+All entities carry stable IDs, business scope and created/updated timestamps. The 50-active-monitor limit is enforced. Checks are immutable and schedule-unique. Public incident text is separate from raw errors. Exact constraints/retention are implemented after SP-01 to SP-07 close.
 
 ## State flow and invariants
-`healthy → suspect → down → recovering → healthy`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+Monitor health: `healthy → suspect → down → recovering → healthy`; incident: `draft → published → resolved`
+
+- First failed check: `healthy → suspect`; second consecutive failure: `suspect → down` and one Telegram alert is queued under SP-04.
+- A successful check after down: `down → recovering`; the approved number of successful checks returns `recovering → healthy` and may resolve/notify under SP-04.
+- Each check is immutable and tied to monitor/schedule. Duplicate scheduler runs cannot create duplicate checks/alerts.
+- Incident text is drafted/confirmed by the operator: `draft → published`; updates create versions; resolve: `published → resolved` with timestamp.
+- Public status shows only published incident text and approved monitor labels; unconfirmed failures do not automatically publish an incident.
+- Alert state is separate from health/incident state. Provider status never changes monitor health or public incident text.
+
+Reject invalid transitions and stale versions. A failed check/alert/publish leaves the prior state unchanged and visible for retry.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-agency scope. Every monitor, check, alert and incident query checks agency ownership; public routes expose only approved status/incident fields.
+- Use one maintained operator auth mechanism with secure sessions. Worker may check/evaluate/alert but cannot publish incidents or change targets/thresholds. Public cannot access raw errors or configuration.
+- Allow only authorized public HTTP/HTTPS URLs. Validate DNS/IP, block private networks, revalidate redirects, limit methods/headers/size/time and do not execute page JavaScript.
+- Store Telegram credentials server-side and rotate at handover. Record audit for monitor, check, alert, incident and denied attempts. Keep raw errors/response bodies out of public pages/logs.
+- Use test URLs/Telegram destination until production approval. Agree retention/backup and incident ownership before live monitoring.
 
 ## Product-specific safety / design decisions
-- Protect worker against SSRF, private IPs and redirect rebinding.
-- A single probe is not a global SLA.
-- WhatsApp is deferred.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Only up to 50 authorized public URLs are checked; private/authenticated targets are unsupported.
+- Exactly two consecutive failures trigger one alert; scheduler/provider retries are idempotent.
+- Public incidents require operator-confirmed text; a failed check does not auto-publish an incident.
+- No SLA, global-probe, Lighthouse or 24/7 response claim is made.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `adr/`.
