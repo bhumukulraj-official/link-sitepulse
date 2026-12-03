@@ -1,0 +1,129 @@
+{
+  "repoName": "link-sitepulse",
+  "lane": "link",
+  "productName": "SitePulse",
+  "displayTitle": "SitePulse - Uptime & Speed Monitor",
+  "sourceFolder": "nestlancer-documentation/projects/50-sitepulse",
+  "stage": "planning",
+  "seedStatus": "not_seeded",
+  "notes": [
+    "Copied from the planning pack. No quote has been issued, no payment has been received, and no delivery has been accepted.",
+    "Request budget on the studio API is paise. Quote line items are rupees. Payment amounts are paise.",
+    "Assign a real Nestlancer client account before writing seed JSON. Do not mark this project completed in seed until handover evidence exists."
+  ],
+  "request": {
+    "title": "SitePulse - Uptime & Speed Monitor",
+    "description": "SMBs don't know site is down for hours. The original business claims are supplied assumptions, not independently validated market statistics.",
+    "buildConcept": "Monitors 50 URLs, alerts on Telegram/WhatsApp, public status page.",
+    "intendedBuyer": "Web Agency (for clients)",
+    "clientAccount": null,
+    "category": "custom",
+    "currency": "INR",
+    "budget": {
+      "proposedRupees": 5000,
+      "proposedPaise": 500000,
+      "minPaise": 500000,
+      "maxPaise": 500000,
+      "flexible": false
+    },
+    "requirements": [
+      "F1: Configure up to 50 authorized public HTTP URLs.",
+      "F2: Check status and latency every five minutes.",
+      "F3: Notify Telegram after two consecutive failures.",
+      "F4: Show public status page with manually confirmed incident text."
+    ],
+    "timeline": null
+  },
+  "quote": {
+    "status": "not_issued",
+    "currency": "INR",
+    "taxPercentage": null,
+    "taxNote": "Tax treatment is unconfirmed. Hosting, domains, messaging, API fees and payment transaction fees are excluded and paid by the client.",
+    "totalRupees": 5000,
+    "totalPaise": 500000,
+    "pilotLabel": "micro-tool pilot",
+    "lineItems": [
+      {
+        "description": "Brief, prototype and provider feasibility",
+        "quantity": 1,
+        "unitPriceRupees": 1000,
+        "unitPricePaise": 100000
+      },
+      {
+        "description": "Implement the approved pilot workflow",
+        "quantity": 1,
+        "unitPriceRupees": 2750,
+        "unitPricePaise": 275000
+      },
+      {
+        "description": "Acceptance tests and defect corrections",
+        "quantity": 1,
+        "unitPriceRupees": 750,
+        "unitPricePaise": 75000
+      },
+      {
+        "description": "Deployment instructions and handover",
+        "quantity": 1,
+        "unitPriceRupees": 500,
+        "unitPricePaise": 50000
+      }
+    ],
+    "schedule": {
+      "label": "50/50",
+      "advance": {
+        "when": "accepted quote/agreement",
+        "rupees": 2500,
+        "paise": 250000
+      },
+      "final": {
+        "when": "agreed final review gate",
+        "rupees": 2500,
+        "paise": 250000
+      }
+    },
+    "revisionsIncluded": null,
+    "requiresContract": null,
+    "validUntil": null,
+    "excludedScope": "Global probe network, guaranteed SLA, Lighthouse lab auditing, 24/7 response service. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
+  },
+  "delivery": {
+    "status": "not_started",
+    "truthfulDescription": "proposed SitePulse pilot for Web Agency (for clients)",
+    "gates": [
+      {
+        "id": "M1",
+        "name": "M1 — scope feasibility",
+        "evidence": "F1 inputs, sample data, access/permissions and provider sandbox success",
+        "clientApproval": "Owner approves bounded scope and baseline fixtures",
+        "status": "pending"
+      },
+      {
+        "id": "M2",
+        "name": "M2 — reviewable pilot",
+        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
+        "status": "pending"
+      },
+      {
+        "id": "M3",
+        "name": "M3 — handover",
+        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "clientApproval": "Named signatory records final acceptance",
+        "status": "pending"
+      }
+    ],
+    "goNoGo": [
+      "Protect worker against SSRF, private IPs and redirect rebinding.",
+      "A single probe is not a global SLA.",
+      "WhatsApp is deferred."
+    ],
+    "repositoryUrl": null,
+    "deploymentUrl": null,
+    "acceptance": {
+      "signatory": null,
+      "date": null
+    },
+    "paymentsReceived": [],
+    "finalDelivery": null
+  }
+}
