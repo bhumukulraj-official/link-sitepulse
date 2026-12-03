@@ -23,8 +23,8 @@ Monitors 50 URLs, alerts on Telegram/WhatsApp, public status page.
 - **F4:** Show public status page with manually confirmed incident text.
 
 ## Budget the request would carry
-- Proposed: ₹5,000
-- Same amount in paise for `POST /requests`: 500000
+- Proposed: ₹25,500
+- Same amount in paise for `POST /requests`: 2550000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

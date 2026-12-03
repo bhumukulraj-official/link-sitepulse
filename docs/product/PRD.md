@@ -1,6 +1,6 @@
 # Product requirements — SitePulse
 
-Status: approved for build. Budget envelope: ₹5,000.
+Status: approved for build. Budget envelope: ₹25,500.
 
 ## Business problem
 SMBs don't know site is down for hours. The original business claims are supplied assumptions, not independently validated market statistics.
